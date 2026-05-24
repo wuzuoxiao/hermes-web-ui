@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Hermes Agent - 教学能力比赛诊断助手</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg1:#1a1a2e;--bg2:#16213e;--bg3:#0f3460;--bg-in:#1e1e3a;--bg-hv:#252550;--tx1:#e8e8f0;--tx2:#9898b8;--tx3:#6868a0;--ac:#4fc3f7;--ac-h:#29b6f6;--ac-d:rgba(79,195,247,.1);--bd:#2a2a4a;--ok:#66bb6a;--er:#ef5350;--sw:300px;--r:8px;--f:system-ui,-apple-system,sans-serif}
+body{font-family:var(--f);background:var(--bg1);color:var(--tx1);height:100vh;display:flex;overflow:hidden}
+::-webkit-scrollbar{width:5px;background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+
+/* Sidebar */
+.sidebar{width:var(--sw);background:var(--bg2);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0}
+.sb-h{padding:16px;border-bottom:1px solid var(--bd)}
+.sb-h h1{font-size:15px;font-weight:600;background:linear-gradient(135deg,var(--ac),#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sb-h .sub{font-size:11px;color:var(--tx3);margin-top:2px}
+
+/* Capability entries */
+.cap-sec{padding:10px 12px 4px;font-size:11px;color:var(--tx3);font-weight:600;letter-spacing:1px}
+.cap{margin:2px 8px;padding:10px 12px;border-radius:var(--r);cursor:pointer;border-left:3px solid var(--bd);background:transparent;opacity:.45;transition:opacity .15s}
+.cap:hover{opacity:.65}
+.cap.act{background:linear-gradient(135deg,#0f3460,#1a1a4e);border-left:3px solid #4fc3f7;opacity:1;box-shadow:0 0 20px rgba(79,195,247,.2)}
+.cap.act .num{color:#4fc3f7;font-weight:700;font-size:12px}
+.cap.act .tt{color:#fff;font-weight:700;font-size:14px}
+.cap.act .desc{color:#90d5f7;font-size:12px}
+.cap .num{font-size:11px;color:var(--tx3);font-weight:600}
+.cap .tt{font-size:13px;font-weight:500;margin:2px 0 1px;color:var(--tx2)}
+.cap .desc{font-size:11px;color:var(--tx3);line-height:1.4}
+
+/* Free entry */
+.entry-free{margin:2px 8px;padding:10px 12px;border-radius:var(--r);cursor:pointer;border-left:3px solid var(--ok);background:var(--ac-d);opacity:.85}
+.entry-free:hover{opacity:1}
+.entry-free .num{font-size:11px;color:var(--ok);font-weight:600}
+.entry-free .tt{font-size:13px;font-weight:500;margin:2px 0 1px;color:var(--ac)}
+.entry-free .desc{font-size:11px;color:var(--tx3)}
+
+/* Session list */
+.sl-sec{padding:10px 12px 4px;font-size:11px;color:var(--tx3);font-weight:600;letter-spacing:1px;border-top:1px solid var(--bd);margin-top:4px}
+.slist{flex:1;overflow-y:auto;padding:6px}
+.sit{padding:8px 12px;border-radius:var(--r);cursor:pointer;margin-bottom:1px}
+.sit:hover{background:var(--bg-hv)}
+.sit .tt{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.ch-h{padding:12px 20px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;min-height:56px}
+.ch-h .st{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--tx2)}
+.st-d{width:7px;height:7px;border-radius:50%}.st-d.on{background:var(--ok)}.st-d.in{background:var(--wa)}.st-d.off{background:var(--er)}
+
+/* Messages */
+.msg{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+.m{display:flex;gap:10px;max-width:95%}
+.m.u{align-self:flex-end;flex-direction:row-reverse}
+.m.a{align-self:flex-start}
+.m.s{align-self:center;font-size:11px;color:var(--tx3);padding:4px 12px;background:var(--bg-in);border-radius:20px;max-width:90%;text-align:center}
+.m .av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.m.u .av{background:linear-gradient(135deg,#667eea,#764ba2)}
+.m.a .av{background:linear-gradient(135deg,var(--ac),#a78bfa)}
+.m .bb{padding:10px 14px;border-radius:var(--r);font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word;width:100%}
+.m.u .bb{background:linear-gradient(135deg,#1e3a5f,#16213e);border:1px solid rgba(102,126,234,.3);border-bottom-right-radius:2px}
+.m.a .bb{background:var(--bg2);border:1px solid var(--bd);border-bottom-left-radius:2px}
+
+/* 输出文本正式排版 */
+.m .bb h1,.m .bb h2,.m .bb h3{color:var(--ac);margin:12px 0 6px}
+.m .bb h2{border-bottom:1px solid var(--bd);padding-bottom:4px}
+.m .bb table{border-collapse:collapse;margin:8px 0;width:100%;font-size:13px}
+.m .bb table td,.m .bb table th{border:1px solid var(--bd);padding:6px 10px;text-align:left}
+.m .bb table th{background:var(--bg-in);color:var(--ac)}
+.m .bb strong{color:var(--ac)}
+.m .bb em{color:var(--tx2)}
+.m .bb hr{border:none;border-top:1px solid var(--bd);margin:12px 0}
+.m .bb ul,.m .bb ol{padding-left:20px;margin:6px 0}
+.m .bb li{margin:3px 0}
+
+/* 消息底部工具栏 */
+.m-tools{display:flex;gap:4px;margin-top:2px;opacity:0.4;font-size:13px;align-self:flex-end}
+.m-tools:hover{opacity:1}
+.m-tools .cp{cursor:pointer;padding:2px 6px;border-radius:4px;user-select:none}
+.m-tools .cp:hover{background:var(--bg-hv);color:var(--ac)}
+
+/* Input */
+.in-ar{padding:12px 20px;border-top:1px solid var(--bd);background:var(--bg2)}
+.fl-b{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px;max-width:900px;margin:0 auto}
+.fl-b .fb{padding:3px 10px;background:var(--ac-d);border:1px solid rgba(79,195,247,.3);border-radius:4px;font-size:12px;color:var(--ac);display:inline-flex;align-items:center;gap:4px}
+.fl-b .fb .rm{cursor:pointer;opacity:.6}
+.fl-b .fb .rm:hover{opacity:1}
+.in-wr{display:flex;gap:8px;align-items:flex-end;max-width:900px;margin:0 auto;width:100%;position:relative}
+.in-wr textarea{flex:1;padding:11px 14px 11px 44px;border:1px solid var(--bd);border-radius:var(--r);background:var(--bg-in);color:var(--tx1);font-size:14px;line-height:1.5;resize:none;min-height:46px;max-height:200px;font-family:inherit}
+.in-wr textarea:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 2px var(--ac-d)}
+.sd-btn{padding:10px 16px;border:none;border-radius:var(--r);background:var(--ac);color:#0a0a1a;font-weight:600;font-size:14px;cursor:pointer;height:46px}
+.sd-btn:hover{background:var(--ac-h)}.sd-btn:disabled{opacity:.4}
+
+/* Drop overlay */
+#drop-overlay{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(10,10,26,0.88);backdrop-filter:blur(6px)}
+#drop-overlay.show{display:flex}
+#drop-overlay .box{padding:50px 70px;border:3px dashed var(--ac);border-radius:20px;text-align:center}
+#drop-overlay .box .ic{font-size:54px}
+#drop-overlay .box h2{color:var(--ac);margin:10px 0 5px}
+
+/* Empty state */
+.es{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--tx3);user-select:none;max-width:600px;margin:0 auto;text-align:center}
+.es .ic{font-size:56px;opacity:.25}
+.es h2{font-size:18px;color:var(--tx2);font-weight:500}
+.es p{font-size:13px;line-height:1.6}
+
+.nwc{transition:all .15s}
+.nwc:hover{background:var(--bg-hv);border-color:var(--ac);color:var(--ac)!important}
+</style>
+</head>
+<body>
+
+<div class=sidebar>
+<div class=sb-h><h1>⚕️ Hermes Agent</h1><div class=sub>教学能力比赛诊断助手</div></div>
+<div class=entry-free onclick="freeChat()">
+  <div class=num>💬</div><div class=tt style="color:var(--ac)">自由咨询</div>
+  <div class=desc>日常问答、文件分析、写作辅助等</div>
+</div>
+<div class=cap-sec>🧩 三种能力入口</div>
+<button class=nwc onclick="freeChat()" style="width:calc(100% - 16px);margin:6px 8px;padding:8px;border:1px dashed var(--bd);border-radius:var(--r);background:transparent;color:var(--tx2);cursor:pointer;font-size:12px">＋ 新对话</button>
+<div class="cap act" data-cap="0" onclick="selectCap(0)">
+  <div class=num>01</div><div class=tt>课标—教案一致性分析</div>
+  <div class=desc>基于课程标准和教案，输出一致性检查报告</div>
+</div>
+<div class=cap data-cap="1" onclick="selectCap(1)">
+  <div class=num>02</div><div class=tt>实施报告提纲与证据清单</div>
+  <div class=desc>基于诊断报告和材料，输出结构化提纲</div>
+</div>
+<div class=cap data-cap="2" onclick="selectCap(2)">
+  <div class=num>03</div><div class=tt>提交前材料风险检查</div>
+  <div class=desc>检查完整性、一致性、格式和缺失项</div>
+</div>
+<div class=sl-sec>💬 历史会话</div>
+<div class=slist id=sl></div>
+</div>
+
+<div class=main>
+<div class=ch-h>
+<div class=st><span class="st-d off" id=indicator></span><span id=statusText>连接中...</span></div>
+<span class=md id=taskLabel>能力入口</span>
+</div>
+
+<div class=msg id=msgArea>
+<div class=es id=emptyState><div class=ic>⚕️</div>
+<h2>教学能力比赛材料诊断助手</h2>
+<p>选择左侧能力入口，加载对应任务模板<br>填写材料后，由 Hermes AI 进行分析诊断。<br><br>📎 支持拖入 .txt .md .json .csv .docx .pdf</p>
+</div>
+</div>
+
+<div id=drop-overlay><div class=box><div class=ic>📄</div><h2>释放以上传文件</h2><p>支持 .txt .md .json .csv .docx .pdf</p></div></div>
+
+<div class=in-ar>
+<div class=fl-b id=fileBadges></div>
+<div class=in-wr>
+<textarea id=chatInput rows=1 placeholder="输入消息，Enter发送，或点击📎上传文件..."></textarea>
+<button id=uploadBtn style="position:absolute;left:8px;bottom:10px;background:none;border:none;color:var(--tx3);font-size:20px;cursor:pointer;padding:4px;line-height:1;border-radius:4px" title="选择文件">📎</button>
+<input type=file id=fileInput multiple accept=".txt,.md,.json,.csv,.xml,.yaml,.yml,.log,.js,.py,.html,.css,.java,.cpp,.c,.ts,.jsx,.vue,.sql,.sh,.bat,.tex,.rst,.docx,.pdf" style="display:none">
+<button class=sd-btn id=sendBtn onclick="send()">发送</button>
+</div>
+</div>
+</div>
+
+<script>
+"use strict";
+
+// ===== 启动检测 =====
+console.log('[DEBUG] Script started, version 2.4');
+
+// ===== 能力模板 =====
+const CAPABILITIES = [
+  {id:'consistency', label:'课标—教案一致性分析',
+   prompt:`请执行【任务一：课标—教案一致性分析】。
+
+【地区版本】新疆 / 江苏 / 未指定
+【课程名称】
+【专业名称】
+【分析模式】单教案检查 / 教案包检查 / 全课程检查
+【分析范围】例如：本次仅分析参赛单元教案
+【教案数量】
+【课程标准】请上传或粘贴课程标准文本。
+【教案材料】请上传或粘贴一份或多份教案。
+【可选材料】1.人才培养方案节选：2.课程授课计划：3.已有教案诊断报告：4.新疆或江苏赛事规则文件：
+
+请补充上述信息后，输出《课程标准与教案一致性检查报告》，含基本信息、地区版本说明、材料完整性检查、总体观察、七维度一致性分析表、重点风险清单、修改方向建议、报告边界说明。`},
+  {id:'outline', label:'实施报告提纲与证据清单',
+   prompt:`请执行【任务二：教学实施报告结构化提纲与证据清单生成】。
+
+【地区版本】新疆 / 江苏 / 未指定
+【课程名称】
+【专业名称】
+【分析范围】
+【已有材料】1.教案诊断报告：2.视频分析报告：3.教案—视频一致性报告：4.课标—教案一致性报告：5.教师补充材料：6.教学实施报告初稿(可选)：7.支撑材料目录(可选)：8.赛事规则文件(可选)：
+
+请补充后输出提纲与证据清单，含基本信息、地区版本说明、四大章节提纲、可用数据清单、证据材料清单、待补充项、风险提示、边界说明。`},
+  {id:'risk-check', label:'提交前材料风险检查',
+   prompt:`请执行【任务三：参赛材料完整性与提交前风险检查】。
+
+【地区版本】新疆 / 江苏 / 未指定
+【课程名称】
+【团队名称】
+【赛事规则文件】上传当年赛事通知/提交规范。
+【材料清单】1.教案：2.教案诊断报告：3.视频分析报告：4.教案—视频一致性报告：5.课程标准：6.课标—教案一致性报告：7.教学实施报告初稿：8.人才培养方案：9.佐证材料目录：10.支撑材料目录：11.其他材料：
+
+请输出：材料完整性检查表、跨材料一致性风险清单、证据缺口清单、低级风险清单、需人工确认事项、优先处理建议、边界说明。
+检查状态：已提交/缺失/不规范/需人工确认/未提供依据文件`}
+];
+
+// ===== DOM =====
+const msgArea=document.getElementById('msgArea'), emptyState=document.getElementById('emptyState');
+const chatInput=document.getElementById('chatInput'), sendBtn=document.getElementById('sendBtn');
+const fileBadges=document.getElementById('fileBadges'), fileInput=document.getElementById('fileInput');
+const uploadBtn=document.getElementById('uploadBtn'), overlay=document.getElementById('drop-overlay');
+const indicator=document.getElementById('indicator'), statusText=document.getElementById('statusText');
+const sl=document.getElementById('sl'), taskLabel=document.getElementById('taskLabel');
+const caps=document.querySelectorAll('.cap');
+
+let files=[], busy=false, currentCap=0, sid=null;
+var chatHistory=[]; // 存储历史消息，用于上下文记忆
+
+// ===== 工具 =====
+function escHtml(t){const d=document.createElement('div'); d.textContent=t; return d.innerHTML}
+function aR(e){e.style.height='auto'; e.style.height=Math.min(e.scrollHeight,200)+'px'}
+function hK(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault(); send()}}
+function toast(msg){
+  const t=document.createElement('div');
+  t.textContent=msg;
+  t.style.cssText='position:fixed;bottom:100px;left:50%;transform:translateX(-50%);padding:10px 20px;background:#0f3460;color:#e8e8f0;border-radius:8px;font-size:13px;z-index:99999';
+  document.body.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),300)},2000);
+}
+
+// ===== 自由咨询 =====
+function freeChat(){
+  caps.forEach(function(c){c.classList.remove('act')});
+  taskLabel.textContent='自由咨询';
+  newChat();
+  addMsg('system','已切换到自由咨询模式，可以直接提问。');
+}
+
+// ===== 能力入口选择 =====
+function selectCap(idx){
+  currentCap=idx;
+  caps.forEach(function(c,i){c.classList.toggle('act',i===idx)});
+  taskLabel.textContent=CAPABILITIES[idx].label;
+  newChat();
+  files=[]; renderBadges();
+  addMsg('system','已加载「'+CAPABILITIES[idx].label+'」模板');
+  addMsg('assistant',CAPABILITIES[idx].prompt);
+}
+
+// ===== 文件处理 =====
+function handleFile(file){
+  const name=file.name, ext=name.split('.').pop().toLowerCase();
+  const textTypes=['txt','md','json','csv','xml','yaml','yml','log','ini','cfg','conf',
+    'js','py','html','css','java','cpp','c','h','ts','jsx','tsx','vue','sql','sh','bat','ps1','tex','rst','org'];
+  if(textTypes.includes(ext)){
+    toast('📖 正在读取 '+name+'...');
+    const reader=new FileReader();
+    reader.onload=function(e){
+      files.push({name:name, content:e.target.result, size:file.size});
+      renderBadges();
+      toast('✅ 已添加: '+name);
+    };
+    reader.readAsText(file,'UTF-8');
+  } else if(ext==='docx'||ext==='pdf'){
+    toast('📤 正在上传并解析 '+name+'...');
+    const fd=new FormData();
+    fd.append('file',file,name);
+    fetch('/api/upload',{method:'POST',body:fd})
+      .then(function(r){return r.json()})
+      .then(function(data){
+        if(data.error){toast('❌ 解析失败: '+data.error); return}
+        files.push({name:name, content:data.text, size:data.size});
+        renderBadges();
+        toast('✅ 已解析: '+name+' ('+data.text.length+' 字符)');
+      })
+      .catch(function(err){
+        toast('上传失败: '+err.message);
+        files.push({name:name, content:'[FILE:'+name+']', size:file.size});
+        renderBadges();
+      });
+  } else {toast('不支持: .'+ext)}
+}
+
+function removeFile(idx){files.splice(idx,1); renderBadges()}
+function renderBadges(){
+  if(files.length===0){fileBadges.innerHTML=''; return}
+  fileBadges.innerHTML=files.map(function(f,i){
+    return '<span class=fb>📎 '+escHtml(f.name)+' <span class=rm onclick="removeFile('+i+')">✕</span></span>'
+  }).join('');
+}
+
+// ===== 拖拽 =====
+document.addEventListener('dragover',function(e){e.preventDefault()});
+document.addEventListener('drop',function(e){e.preventDefault()});
+msgArea.addEventListener('dragover',function(e){e.preventDefault();e.stopPropagation();overlay.classList.add('show')});
+msgArea.addEventListener('dragleave',function(e){e.preventDefault();e.stopPropagation();overlay.classList.remove('show')});
+msgArea.addEventListener('drop',function(e){
+  e.preventDefault();e.stopPropagation();overlay.classList.remove('show');
+  const dt=e.dataTransfer;
+  if(dt&&dt.files) for(var i=0;i<dt.files.length;i++) handleFile(dt.files[i]);
+});
+document.body.addEventListener('dragover',function(e){e.preventDefault()});
+document.body.addEventListener('drop',function(e){e.preventDefault()});
+
+uploadBtn.addEventListener('click',function(){console.log('[DEBUG] uploadBtn clicked'); fileInput.click()});
+fileInput.addEventListener('change',function(){
+  console.log('[DEBUG] fileInput change, files='+this.files.length);
+  for(var i=0;i<this.files.length;i++) handleFile(this.files[i]);
+  this.value='';
+});
+
+chatInput.addEventListener('input',function(){aR(this)});
+chatInput.addEventListener('keydown',function(e){
+  console.log('[DEBUG] keydown: key='+e.key+', shift='+e.shiftKey);
+  hK(e)
+});
+
+// ===== 添加消息（带格式渲染，Word兼容复制） =====
+function addMsg(role, text, fileList){
+  if(emptyState.parentNode) emptyState.remove();
+  const d=document.createElement('div');
+  d.className='m '+(role==='user'?'u':role==='system'?'s':'a');
+  if(role!=='system'){
+    const av=document.createElement('div'); av.className='av';
+    av.textContent=role==='user'?'👤':'⚕️'; d.appendChild(av);
+  }
+  const bb=document.createElement('div'); bb.className='bb';
+  
+  var content=text||'';
+  // 有文件徽标
+  var html='';
+  if(fileList&&fileList.length){
+    html+='<div style="margin-bottom:6px">';
+    for(var i=0;i<fileList.length;i++) html+='<span style="display:inline-flex;align-items:center;gap:3px;margin:2px 4px;padding:2px 8px;background:var(--ac-d);border-radius:4px;font-size:12px;color:var(--ac)">📎 '+escHtml(fileList[i].name)+'</span>';
+    html+='</div>';
+  }
+  
+  // 渲染格式（类似Word排版）
+  var s=escHtml(content);
+  // 标题层级
+  s=s.replace(/^### (.+)$/gm,'<h3 style="color:var(--ac);margin:6px 0 3px;font-size:14px">$1</h3>');
+  s=s.replace(/^## (.+)$/gm,'<h2 style="color:var(--ac);margin:8px 0 4px;font-size:16px;border-bottom:1px solid var(--bd);padding-bottom:3px">$1</h2>');
+  s=s.replace(/^# (.+)$/gm,'<h1 style="color:var(--ac);margin:10px 0 5px;font-size:18px">$1</h1>');
+  // 表格
+  s=s.replace(/\|(.+)\|\n\|[-| ]+\|\n((?:\|.+\|\n?)*)/g,function(m,header,rows){
+    var h=header.split('|').filter(Boolean).map(function(c){return '<th style="border:1px solid var(--bd);padding:6px 10px;background:var(--bg-in);color:var(--ac);text-align:left;font-weight:600">'+c.trim()+'</th>'}).join('');
+    var r='';
+    rows.split('\n').forEach(function(row){
+      var cells=row.split('|').filter(Boolean).map(function(c){return '<td style="border:1px solid var(--bd);padding:6px 10px">'+c.trim()+'</td>'}).join('');
+      if(cells) r+='<tr>'+cells+'</tr>';
+    });
+    return '<table style="border-collapse:collapse;margin:8px 0;width:100%;font-size:13px"><thead><tr>'+h+'</tr></thead><tbody>'+r+'</tbody></table>';
+  });
+  // 粗体
+  s=s.replace(/\*\*(.+?)\*\*/g,'<strong style="color:var(--ac)">$1</strong>');
+  // 列表
+  s=s.replace(/^- (.+)$/gm,'<li style="margin:3px 0">$1</li>');
+  s=s.replace(/((?:<li[^>]*>.*<\/li>\n?)+)/g,function(m){return '<ul style="padding-left:20px;margin:6px 0">'+m+'</ul>'});
+  // 分割线
+  s=s.replace(/^---$/gm,'<hr style="border:none;border-top:1px solid var(--bd);margin:8px 0">');
+  // 换行处理：用段落 <p> 替代 <br>，避免间距过大
+  // 先按双换行分割段落，再用单换行处理段内换行
+  var paragraphs = s.split(/\n{2,}/);
+  s = paragraphs.map(function(p){
+    p = p.trim();
+    if(!p) return '';
+    // 如果已经是 HTML 块（表格、标题、列表等），不包 <p>
+    if(p.match(/^<(h[1-3]|table|ul|ol|li|hr)/)) return p;
+    // 段内单换行转 <br>
+    p = p.replace(/\n/g, '<br>');
+    return '<p style="margin:3px 0;line-height:1.6">'+p+'</p>';
+  }).join('\n');
+  html+=s;
+  bb.innerHTML=html;
+  d.appendChild(bb);
+  
+  // 复制按钮（右下角）- 复制带HTML格式的文本，粘贴到Word保留格式
+  if(role!=='system'){
+    const tools=document.createElement('div'); tools.className='m-tools';
+    const cp=document.createElement('span'); cp.className='cp'; cp.textContent='📋 复制到Word';
+    cp.onclick=function(){
+      // 获取带格式的HTML内容
+      var htmlContent=bb.innerHTML;
+      // 构建富文本片段，粘贴到Word保留格式
+      var styleText='<style>table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 8px;text-align:left}th{background:#f0f0f0;font-weight:bold}h2{border-bottom:1px solid #ccc;padding-bottom:4px}</style>';
+      var fullHtml='<html><body>'+styleText+htmlContent+'</body></html>';
+      
+      // 使用 Clipboard API 写入 HTML 格式
+      var blob=new Blob([fullHtml], {type:'text/html'});
+      var clipboardItem=new ClipboardItem({'text/html': blob});
+      navigator.clipboard.write([clipboardItem]).then(function(){
+        toast('✅ 已复制（含格式，可直接粘贴到Word）');
+      }).catch(function(){
+        // 降级：复制纯文本
+        navigator.clipboard.writeText(bb.textContent||bb.innerText).then(function(){
+          toast('✅ 已复制（纯文本）');
+        }).catch(function(){toast('❌ 复制失败')});
+      });
+    };
+    tools.appendChild(cp);
+    d.appendChild(tools);
+  }
+  msgArea.appendChild(d);
+  msgArea.scrollTop=msgArea.scrollHeight;
+  
+  // 记录历史（只记录非系统消息）
+  if(role!=='system'){
+    var prefix=role==='user'?'用户: ':'助手: ';
+    var shortText=(text||'').slice(0,1500);
+    chatHistory.push(prefix+shortText);
+    // 最多保留20条历史
+    if(chatHistory.length>20) chatHistory=chatHistory.slice(-20);
+  }
+}
+
+// ===== 打字提示 =====
+function showTyping(msg){
+  if(document.getElementById('typingEl')) return;
+  const d=document.createElement('div'); d.className='m a'; d.id='typingEl';
+  d.dataset.start=Date.now();
+  d.innerHTML='<div class=av>⚕️</div><div class=bb style="min-width:60px">'+(msg||'● ● ●')+'</div>';
+  msgArea.appendChild(d); msgArea.scrollTop=msgArea.scrollHeight;
+}
+function hideTyping(){const el=document.getElementById('typingEl'); if(el) el.remove()}
+
+// ===== 发送 =====
+async function send(){
+  console.log('[DEBUG] send() called, files.length='+files.length+', busy='+busy+', text="'+chatInput.value.trim()+'"');
+  
+  // 如果busy卡死超过30秒，强制重置
+  if(busy && document.getElementById('typingEl')){
+    var typingStart=document.getElementById('typingEl').dataset.start;
+    if(typingStart && Date.now()-parseInt(typingStart)>30000){
+      console.log('[DEBUG] busy timeout, resetting');
+      busy=false; sendBtn.disabled=false;
+      hideTyping();
+    } else {
+      console.log('[DEBUG] busy, refusing');
+      return;
+    }
+  } else if(busy) {
+    console.log('[DEBUG] busy (no typingEl), refusing');
+    return;
+  }
+  
+  const text=chatInput.value.trim();
+  console.log('[DEBUG] after busy check, text="'+text+'", files.length='+files.length);
+  if(!text && files.length===0){toast('请先输入文字或上传文件'); console.log('[DEBUG] nothing to send'); return}
+  
+  console.log('[DEBUG] proceeding to send...');
+
+  chatInput.value=''; chatInput.style.height='auto';
+  busy=true; sendBtn.disabled=true;
+  indicator.className='st-d in'; statusText.textContent='思考中...';
+
+  var msg=text;
+  if(files.length>0){
+    if(!msg) msg='请分析以下材料';
+    msg+='\n\n---\n已上传文件：\n';
+    for(var i=0;i<files.length;i++){
+      var f=files[i];
+      if(f.content.startsWith('[FILE:')){
+        msg+='\n[文件: '+f.name+']（待解析）\n';
+      } else {
+        var preview=f.content.length>20000 ? f.content.slice(0,20000)+'\n... [截断，原'+f.content.length+'字符]' : f.content;
+        msg+='\n【文件: '+f.name+'】\n'+preview+'\n';
+      }
+    }
+  }
+
+  var curFiles=files.slice();
+  files=[]; renderBadges();
+  addMsg('user', text||'📎 上传了文件', curFiles);
+  
+  // 添加上下文记忆：把最近的历史拼接到消息中
+  var contextMsg=msg;
+  if(chatHistory.length>0){
+    var ctx=chatHistory.slice(-6).join('\n');
+    contextMsg='【历史对话参考】\n'+ctx+'\n\n【当前问题】\n'+msg;
+  }
+  msg=contextMsg;
+  
+  showTyping('🤖 AI 正在分析您的材料...');
+
+  const sendStart=Date.now();
+  const progressTimer=setInterval(function(){
+    var sec=Math.round((Date.now()-sendStart)/1000);
+    var el=document.getElementById('typingEl');
+    if(el && sec>=3){
+      var t='⏳ AI 处理中 ('+sec+'s)';
+      if(sec>15) t='⏳ 文档较长，AI 仍在处理 ('+sec+'s)';
+      if(sec>30) t='⏳ 正在深度分析 ('+sec+'s)';
+      el.querySelector('.bb').textContent=t;
+    }
+  },3000);
+
+  try {
+    var body={message:msg};
+    // 在消息末尾加温和提示替代 capability
+    if(document.querySelector('.cap.act')){
+      msg = msg + '\n\n---\n请以教学能力比赛诊断助手身份输出结构化报告。';
+      body.message = msg;
+    }
+    console.log('[DEBUG] Sending msg length='+msg.length);
+    var r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok){
+      var errText=await r.text();
+      throw new Error('HTTP '+r.status+': '+errText.slice(0,200));
+    }
+    var d=await r.json();
+    // 检查 API 返回的业务错误码
+    if(d && d.code === 403){
+      clearInterval(progressTimer);
+      hideTyping();
+      busy=false; sendBtn.disabled=false;
+      addMsg('assistant', '⚠️ API 拒绝了请求(code:403)，这可能是因为文档内容触发了安全策略。请简化文档内容后重试，或先输入文字描述需求。');
+      console.log('[DEBUG] API 403, reset busy');
+      indicator.className='st-d on'; statusText.textContent='已连接';
+      return;
+    }
+    clearInterval(progressTimer);
+    hideTyping();
+    addMsg('assistant', d.response||'（无响应）');
+    loadSessions();
+  } catch(e){
+    clearInterval(progressTimer);
+    hideTyping();
+    busy=false; sendBtn.disabled=false;
+    console.error('[DEBUG] Send error:', e);
+    // 尝试读取响应体
+    try {
+      var respText = await (new Response(e).text());
+      console.error('[DEBUG] Response body:', respText.slice(0,500));
+      addMsg('assistant', '⚠️ 请求失败: '+(e.message||'未知错误')+'\n\n响应内容: '+respText.slice(0,300));
+    } catch(e2) {
+      addMsg('assistant', '⚠️ 请求失败: '+(e.message||JSON.stringify(e)));
+    }
+  }
+  busy=false; sendBtn.disabled=false;
+  indicator.className='st-d on'; statusText.textContent='已连接';
+}
+
+// ===== 会话 =====
+async function loadSessions(){
+  try {
+    var r=await fetch('/api/sessions');
+    var d=await r.json();
+    if(!d.sessions||!d.sessions.length){
+      sl.innerHTML='<div style="text-align:center;color:var(--tx3);padding:20px;font-size:11px">暂无历史会话</div>';
+      return;
+    }
+    sl.innerHTML=d.sessions.slice(0,15).map(function(s){
+      return '<div class=sit onclick="loadSession(\''+s.id+'\')"><div class=tt>'+escHtml(s.title||'无标题')+'</div></div>'
+    }).join('');
+  } catch(e){}
+}
+
+// 加载历史会话内容
+async function loadSession(id){
+  sid=id;
+  newChat();
+  addMsg('system','正在加载会话 '+id.slice(0,12)+'...');
+  try {
+    var r=await fetch('/api/sessions/'+id);
+    var d=await r.json();
+    if(d && d.messages && d.messages.length>0){
+      for(var i=0;i<d.messages.length;i++){
+        var m=d.messages[i];
+        var role=m.role==='user'?'user':'assistant';
+        var content=m.content||'';
+        if(content){
+          // 限制单条消息长度
+          if(content.length>2000) content=content.slice(0,2000)+'\n... [截断]';
+          addMsg(role, content);
+        }
+      }
+    } else if(d && d.content){
+      addMsg('assistant','📋 会话记录:\n\n'+d.content.slice(0,3000));
+    } else {
+      addMsg('assistant','（无法加载会话内容）');
+    }
+  } catch(e){
+    console.error('loadSession error:', e);
+    addMsg('assistant','加载失败: '+e.message);
+  }
+  // 高亮当前选中的历史会话
+  document.querySelectorAll('.sit').forEach(function(el){el.style.borderLeft='2px solid transparent'});
+  var els=document.querySelectorAll('.sit');
+  for(var i=0;i<els.length;i++){
+    if(els[i].textContent.includes(id.slice(0,12))){
+      els[i].style.borderLeft='2px solid var(--ac)';
+      break;
+    }
+  }
+}
+
+function newChat(){
+  busy=false; sendBtn.disabled=false; files=[]; renderBadges();
+  msgArea.innerHTML='<div class=es id=emptyState><div class=ic>⚕️</div><h2>教学能力比赛材料诊断助手</h2><p>选择左侧能力入口，加载对应任务模板<br>填写材料后，由 Hermes AI 进行分析诊断。</p></div>';
+  loadSessions(); chatInput.focus();
+}
+
+// ===== 初始化 =====
+indicator.className='st-d on'; statusText.textContent='已连接';
+loadSessions(); chatInput.focus();
+setTimeout(function(){selectCap(0)}, 300);
+</script>
+</body>
+</html>
